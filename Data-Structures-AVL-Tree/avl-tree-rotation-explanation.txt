@@ -1,0 +1,383 @@
+🧠 The core mental model (VERY important)
+
+Every _insert() call does this:
+
+Going DOWN (search phase)
+"Where do I place this number?"
+
+Coming UP (repair phase)
+"Here is your subtree back—fixed and balanced."
+
+So every node:
+
+receives a modified subtree
+plugs it into leftNode or rightNode
+then checks balance
+then possibly rotates
+then returns itself upward
+___
+🌱 Start: empty tree
+root = None
+___
+1️⃣ Insert 9
+Call stack:
+_insert(None, 9)
+
+Code path:
+if currentNode is None:
+    return Node(9)
+
+Result:
+9
+
+No balancing needed.
+___
+2️⃣ Insert 4
+Go down:
+_insert(9, 4)
+4 < 9 → go left
+
+Insert:
+_insert(None, 4) → Node(4)
+
+Coming back up:
+
+At node 9:
+
+9.leftNode = 4
+
+Update height:
+
+height(9) = 2
+
+Check balance:
+
+left=1 right=0 → balance = +1 → OK
+
+Tree:
+  9
+ /
+4
+___
+3️⃣ Insert 6 ⭐ first real repair happens
+DOWNWARD calls:
+_insert(9, 6)
+  → go left to 4
+      → go right None
+
+Insert:
+
+Node(6)
+___
+NOW THE IMPORTANT PART: unwinding
+At node 4:
+currentNode.rightNode = Node(6)
+
+Tree at this moment:
+
+4
+ \
+  6
+
+Update:
+
+height(4) = 2
+
+Balance at 4:
+
+0 - 1 = -1 → OK
+
+Return node 4 upward.
+___
+At node 9:
+
+We attach:
+
+9.leftNode = (4-subtree)
+
+Now structure:
+
+    9
+   /
+  4
+   \
+    6
+
+Update height:
+
+height(9) = 3
+
+Compute balance:
+
+left height = 2
+right height = 0
+balance = +2 → ❌ UNBALANCED
+___
+🚨 Detect case at node 9
+
+Code checks:
+
+if balance > 1 and data > currentNode.leftNode.data:
+
+Translation:
+
+“Left heavy, BUT inserted into right subtree of left child”
+
+👉 This is LEFT-RIGHT (LR) case
+___
+🔧 FIX: two pointer rewires
+Step 1: LEFT rotate at 4
+
+Before:
+
+4
+ \
+  6
+
+Code:
+
+currentNode.leftNode = leftRotate(currentNode.leftNode)
+
+After rotation:
+
+  6
+ /
+4
+
+Now attach back to 9:
+
+    9
+   /
+  6
+ /
+4
+___
+Step 2: RIGHT rotate at 9
+
+Code:
+
+return rightRotate(currentNode)
+
+Before:
+
+    9
+   /
+  6
+ /
+4
+
+After:
+
+   6
+  / \
+ 4   9
+
+✔ Tree balanced again
+___
+4️⃣ Insert 20
+DOWN:
+20 > 6 → right
+20 > 9 → right
+
+Insert:
+
+Node(20)
+___
+UPWARD updates:
+
+At 9:
+
+9.rightNode = 20
+height OK
+
+At 6:
+
+6.rightNode = 9-subtree
+balance = 0 → OK
+
+Tree:
+
+   6
+  / \
+ 4   9
+        \
+        20
+___
+5️⃣ Insert 170 ⭐ RR case
+DOWN:
+
+20 → right → 170 inserted
+
+structure before fix:
+   6
+  / \
+ 4   9
+        \
+        20
+           \
+           170
+___
+UPWARD repair at node 9
+
+At 9:
+
+right height = 2
+left height = 0
+balance = -2 → UNBALANCED
+
+Check code:
+
+if balance < -1 and data > currentNode.rightNode.data:
+
+👉 RIGHT-RIGHT case
+___
+🔧 LEFT ROTATE at 9
+
+Pointer rewiring:
+
+    9
+     \
+     20
+       \
+       170
+
+becomes:
+
+    20
+   /  \
+  9   170
+
+Attach back:
+
+     6
+    / \
+   4   20
+      /  \
+     9   170
+___
+6️⃣ Insert 15 ⭐ RL case
+DOWN path:
+15 > 6 → 20
+15 < 20 → 9
+15 > 9 → right
+
+Insert Node(15)
+___
+UPWARD state:
+
+At 9:
+
+right child = 15
+
+At 20:
+
+left-heavy subtree but caused by right-left pattern
+
+Balance at 20:
+
+-2 → UNBALANCED
+
+Check:
+
+if balance < -1 and data < currentNode.rightNode.data:
+
+👉 RIGHT-LEFT case
+___
+🔧 FIX = two pointer rewires
+Step 1: right rotate 170-subtree’s parent (9-subtree)
+    9
+     \
+     15
+
+becomes:
+
+    15
+   /
+  9
+___
+Step 2: left rotate 20
+
+Final:
+
+     6
+    / \
+   4   15
+      /  \
+     9   20
+            \
+            170
+___
+7️⃣ Insert 1 ⭐ LL case
+DOWN:
+1 < 6 → 4
+1 < 4 → left
+
+Insert Node(1)
+___
+UP at node 4:
+1 → left of 4
+
+At 4:
+
+balance = +2 → UNBALANCED
+
+Check:
+
+if balance > 1 and data < currentNode.leftNode.data:
+
+👉 LEFT-LEFT case
+___
+🔧 RIGHT ROTATE at 4
+
+Before:
+
+  4
+ /
+1
+
+After:
+
+  1
+   \
+    4
+
+Attach back:
+
+        6
+       / \
+      1   15
+       \  / \
+        4 9  20
+              \
+              170
+___
+🧠 FINAL BIG PICTURE
+
+Your AVL tree is NOT “built.”
+
+It is:
+
+A repeated 3-step machine:
+1. DESCEND
+Follow left/right pointers until None
+2. INSERT
+return Node(data)
+3. ASCEND (this is where AVL lives)
+
+At every node:
+
+reconnect child pointer
+update height
+compute balance
+rotate if needed
+return corrected subtree root
+
+🔥 The real insight
+
+AVL trees are just:
+
+“recursive pointer repair on the way back up the call stack”
+
+No global view.
+No planning.
+Just local fixes that propagate upward.

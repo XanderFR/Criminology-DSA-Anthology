@@ -1,0 +1,6 @@
+crime,severity,frequency,arrest_rate
+Theft,3,120,70
+Fraud,5,80,55
+Assault,7,45,65
+Robbery,8,20,60
+Homicide,10,5,90
